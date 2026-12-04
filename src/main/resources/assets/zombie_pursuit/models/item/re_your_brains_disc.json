@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "zombie_pursuit:item/re_your_brains_disc"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "comparator_output": 13,
+  "description": {
+    "translate": "item.zombie_pursuit.re_your_brains_disc.desc"
+  },
+  "length_in_seconds": 282.6,
+  "sound_event": "zombie_pursuit:re_your_brains"
+}

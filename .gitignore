@@ -1,0 +1,20 @@
+# 构建与运行产物
+build/
+.gradle/
+run/
+*.jfr
+gc.log
+_hold/
+
+# 第三方二进制依赖：不进仓库
+# libs/sable.jar / sable-companion.jar 采用 PolyForm Shield，禁止随包分发。
+# 需要时按 libs/README.md 从游戏实例的 sable-neoforge-*.jar 重新提取。
+libs/*.jar
+
+# 编辑器 / 系统
+.idea/
+*.iml
+.vscode/
+*.log
+Thumbs.db
+desktop.ini

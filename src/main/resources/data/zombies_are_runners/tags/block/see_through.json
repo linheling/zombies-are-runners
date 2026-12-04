@@ -1,0 +1,10 @@
+{
+  "values": [
+    "#minecraft:fences",
+    "#c:fences",
+    "#c:fence_gates",
+    "minecraft:iron_bars",
+    "#c:glass_blocks",
+    "#c:glass_panes"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "values": [
+    "#minecraft:fences",
+    "#c:fences",
+    "#minecraft:walls",
+    "#minecraft:climbable",
+    "minecraft:iron_bars"
+  ]
+}

@@ -1,0 +1,564 @@
+{
+    "zombie_ambient": {
+        "sounds": [
+            {
+                "name": "zombie_pursuit:common/idle/breathing/breathing01",
+                "volume": 0.6
+            },
+            {
+                "name": "zombie_pursuit:common/idle/breathing/breathing08",
+                "volume": 0.6
+            },
+            {
+                "name": "zombie_pursuit:common/idle/breathing/breathing09",
+                "volume": 0.6
+            },
+            {
+                "name": "zombie_pursuit:common/idle/breathing/breathing10",
+                "volume": 0.6
+            },
+            {
+                "name": "zombie_pursuit:common/idle/breathing/breathing13",
+                "volume": 0.6
+            },
+            {
+                "name": "zombie_pursuit:common/idle/breathing/breathing16",
+                "volume": 0.6
+            },
+            {
+                "name": "zombie_pursuit:common/idle/breathing/breathing18",
+                "volume": 0.6
+            },
+            {
+                "name": "zombie_pursuit:common/idle/breathing/breathing25",
+                "volume": 0.6
+            },
+            {
+                "name": "zombie_pursuit:common/idle/breathing/breathing26",
+                "volume": 0.6
+            },
+            {
+                "name": "zombie_pursuit:common/idle/breathing/idle_breath_01",
+                "volume": 0.6
+            },
+            {
+                "name": "zombie_pursuit:common/idle/breathing/idle_breath_02",
+                "volume": 0.6
+            },
+            {
+                "name": "zombie_pursuit:common/idle/breathing/idle_breath_03",
+                "volume": 0.6
+            },
+            {
+                "name": "zombie_pursuit:common/idle/breathing/idle_breath_04",
+                "volume": 0.6
+            },
+            {
+                "name": "zombie_pursuit:common/idle/breathing/idle_breath_06",
+                "volume": 0.6
+            },
+            {
+                "name": "zombie_pursuit:common/idle/moaning/moan01",
+                "volume": 0.6
+            },
+            {
+                "name": "zombie_pursuit:common/idle/moaning/moan02",
+                "volume": 0.6
+            },
+            {
+                "name": "zombie_pursuit:common/idle/moaning/moan03",
+                "volume": 0.6
+            },
+            {
+                "name": "zombie_pursuit:common/idle/moaning/moan04",
+                "volume": 0.6
+            },
+            {
+                "name": "zombie_pursuit:common/idle/moaning/moan05",
+                "volume": 0.6
+            },
+            {
+                "name": "zombie_pursuit:common/idle/moaning/moan06",
+                "volume": 0.6
+            },
+            {
+                "name": "zombie_pursuit:common/idle/moaning/moan07",
+                "volume": 0.6
+            },
+            {
+                "name": "zombie_pursuit:common/idle/moaning/moan08",
+                "volume": 0.6
+            },
+            {
+                "name": "zombie_pursuit:common/idle/moaning/moan09",
+                "volume": 0.6
+            },
+            {
+                "name": "zombie_pursuit:common/idle/mumbling/mumbling01",
+                "volume": 0.6
+            },
+            {
+                "name": "zombie_pursuit:common/idle/mumbling/mumbling02",
+                "volume": 0.6
+            },
+            {
+                "name": "zombie_pursuit:common/idle/mumbling/mumbling03",
+                "volume": 0.6
+            },
+            {
+                "name": "zombie_pursuit:common/idle/mumbling/mumbling04",
+                "volume": 0.6
+            },
+            {
+                "name": "zombie_pursuit:common/idle/mumbling/mumbling05",
+                "volume": 0.6
+            },
+            {
+                "name": "zombie_pursuit:common/idle/mumbling/mumbling06",
+                "volume": 0.6
+            },
+            {
+                "name": "zombie_pursuit:common/idle/mumbling/mumbling07",
+                "volume": 0.6
+            },
+            {
+                "name": "zombie_pursuit:common/idle/mumbling/mumbling08",
+                "volume": 0.6
+            }
+        ]
+    },
+    "zombie_rage": {
+        "sounds": [
+            {
+                "name": "zombie_pursuit:common/rage/male/rage_50"
+            },
+            {
+                "name": "zombie_pursuit:common/rage/male/rage_51"
+            },
+            {
+                "name": "zombie_pursuit:common/rage/male/rage_52"
+            },
+            {
+                "name": "zombie_pursuit:common/rage/male/rage_53"
+            },
+            {
+                "name": "zombie_pursuit:common/rage/male/rage_54"
+            },
+            {
+                "name": "zombie_pursuit:common/rage/male/rage_55"
+            },
+            {
+                "name": "zombie_pursuit:common/rage/male/rage_56"
+            },
+            {
+                "name": "zombie_pursuit:common/rage/male/rage_57"
+            },
+            {
+                "name": "zombie_pursuit:common/rage/male/rage_58"
+            },
+            {
+                "name": "zombie_pursuit:common/rage/male/rage_59"
+            },
+            {
+                "name": "zombie_pursuit:common/rage/male/rage_60"
+            },
+            {
+                "name": "zombie_pursuit:common/rage/male/rage_61"
+            },
+            {
+                "name": "zombie_pursuit:common/rage/male/rage_62"
+            },
+            {
+                "name": "zombie_pursuit:common/rage/male/rage_64"
+            },
+            {
+                "name": "zombie_pursuit:common/rage/male/rage_65"
+            },
+            {
+                "name": "zombie_pursuit:common/rage/male/rage_66"
+            },
+            {
+                "name": "zombie_pursuit:common/rage/male/rage_67"
+            },
+            {
+                "name": "zombie_pursuit:common/rage/male/rage_68"
+            },
+            {
+                "name": "zombie_pursuit:common/rage/male/rage_69"
+            },
+            {
+                "name": "zombie_pursuit:common/rage/male/rage_70"
+            },
+            {
+                "name": "zombie_pursuit:common/rage/male/rage_71"
+            },
+            {
+                "name": "zombie_pursuit:common/rage/male/rage_72"
+            },
+            {
+                "name": "zombie_pursuit:common/rage/male/rage_73"
+            },
+            {
+                "name": "zombie_pursuit:common/rage/male/rage_74"
+            },
+            {
+                "name": "zombie_pursuit:common/rage/male/rage_75"
+            },
+            {
+                "name": "zombie_pursuit:common/rage/male/rage_76"
+            },
+            {
+                "name": "zombie_pursuit:common/rage/male/rage_77"
+            },
+            {
+                "name": "zombie_pursuit:common/rage/male/rage_78"
+            },
+            {
+                "name": "zombie_pursuit:common/rage/male/rage_79"
+            },
+            {
+                "name": "zombie_pursuit:common/rage/male/rage_80"
+            },
+            {
+                "name": "zombie_pursuit:common/rage/male/rage_81"
+            },
+            {
+                "name": "zombie_pursuit:common/rage/male/rage_82"
+            }
+        ]
+    },
+    "zombie_alert": {
+        "sounds": [
+            {
+                "name": "zombie_pursuit:common/alert/alert/male/alert50"
+            },
+            {
+                "name": "zombie_pursuit:common/alert/alert/male/alert51"
+            },
+            {
+                "name": "zombie_pursuit:common/alert/alert/male/alert52"
+            },
+            {
+                "name": "zombie_pursuit:common/alert/alert/male/alert53"
+            },
+            {
+                "name": "zombie_pursuit:common/alert/alert/male/alert54"
+            },
+            {
+                "name": "zombie_pursuit:common/alert/alert/male/alert55"
+            }
+        ]
+    },
+    "zombie_hurt": {
+        "sounds": [
+            {
+                "name": "zombie_pursuit:common/damaged/mp/shoved_01",
+                "volume": 0.55
+            },
+            {
+                "name": "zombie_pursuit:common/damaged/mp/shoved_02",
+                "volume": 0.55
+            },
+            {
+                "name": "zombie_pursuit:common/damaged/mp/shoved_03",
+                "volume": 0.55
+            },
+            {
+                "name": "zombie_pursuit:common/damaged/mp/shoved_04",
+                "volume": 0.55
+            },
+            {
+                "name": "zombie_pursuit:common/damaged/mp/shoved_05",
+                "volume": 0.55
+            },
+            {
+                "name": "zombie_pursuit:common/damaged/mp/shoved_06",
+                "volume": 0.55
+            },
+            {
+                "name": "zombie_pursuit:common/damaged/mp/shoved_07",
+                "volume": 0.55
+            },
+            {
+                "name": "zombie_pursuit:common/damaged/mp/shoved_08",
+                "volume": 0.55
+            },
+            {
+                "name": "zombie_pursuit:common/damaged/mp/shoved_09",
+                "volume": 0.55
+            },
+            {
+                "name": "zombie_pursuit:common/damaged/mp/shoved_10",
+                "volume": 0.55
+            },
+            {
+                "name": "zombie_pursuit:common/damaged/mp/shoved_11",
+                "volume": 0.55
+            },
+            {
+                "name": "zombie_pursuit:common/damaged/mp/shoved_12",
+                "volume": 0.55
+            },
+            {
+                "name": "zombie_pursuit:common/damaged/mp/shoved_13",
+                "volume": 0.55
+            },
+            {
+                "name": "zombie_pursuit:common/damaged/mp/shoved_14",
+                "volume": 0.55
+            },
+            {
+                "name": "zombie_pursuit:common/damaged/mp/shoved_15",
+                "volume": 0.55
+            },
+            {
+                "name": "zombie_pursuit:common/damaged/mp/shoved_16",
+                "volume": 0.55
+            },
+            {
+                "name": "zombie_pursuit:common/damaged/mp/shoved_17",
+                "volume": 0.55
+            },
+            {
+                "name": "zombie_pursuit:common/damaged/mp/shoved_long_1",
+                "volume": 0.55
+            },
+            {
+                "name": "zombie_pursuit:common/damaged/mp/shoved_long_2",
+                "volume": 0.55
+            },
+            {
+                "name": "zombie_pursuit:common/damaged/mp/shoved_long_3",
+                "volume": 0.55
+            }
+        ]
+    },
+    "zombie_death": {
+        "sounds": [
+            {
+                "name": "zombie_pursuit:common/die/male/death_40"
+            },
+            {
+                "name": "zombie_pursuit:common/die/male/death_41"
+            },
+            {
+                "name": "zombie_pursuit:common/die/male/death_42"
+            },
+            {
+                "name": "zombie_pursuit:common/die/male/death_43"
+            },
+            {
+                "name": "zombie_pursuit:common/die/male/death_44"
+            },
+            {
+                "name": "zombie_pursuit:common/die/male/death_45"
+            },
+            {
+                "name": "zombie_pursuit:common/die/male/death_46"
+            },
+            {
+                "name": "zombie_pursuit:common/die/male/death_47"
+            },
+            {
+                "name": "zombie_pursuit:common/die/male/death_48"
+            },
+            {
+                "name": "zombie_pursuit:common/die/male/death_49"
+            }
+        ]
+    },
+    "zombie_ignite": {
+        "sounds": [
+            {
+                "name": "zombie_pursuit:common/ignite/ignite01"
+            },
+            {
+                "name": "zombie_pursuit:common/ignite/ignite07"
+            },
+            {
+                "name": "zombie_pursuit:common/ignite/ignite08"
+            },
+            {
+                "name": "zombie_pursuit:common/ignite/ignite09"
+            },
+            {
+                "name": "zombie_pursuit:common/ignite/male/ignite10"
+            },
+            {
+                "name": "zombie_pursuit:common/ignite/male/ignite11"
+            },
+            {
+                "name": "zombie_pursuit:common/ignite/male/ignite12"
+            },
+            {
+                "name": "zombie_pursuit:common/ignite/male/ignite13"
+            },
+            {
+                "name": "zombie_pursuit:common/ignite/male/ignite14"
+            },
+            {
+                "name": "zombie_pursuit:common/ignite/male/ignite15"
+            },
+            {
+                "name": "zombie_pursuit:common/ignite/male/ignite16"
+            },
+            {
+                "name": "zombie_pursuit:common/ignite/male/ignite17"
+            },
+            {
+                "name": "zombie_pursuit:common/ignite/male/ignite18"
+            },
+            {
+                "name": "zombie_pursuit:common/ignite/male/ignite19"
+            }
+        ]
+    },
+    "mega_mob_incoming": {
+        "sounds": [
+            {
+                "name": "zombie_pursuit:common/mega_mob_incoming",
+                "attenuation_distance": 30
+            }
+        ]
+    },
+    "horde_theme": {
+        "sounds": [
+            {
+                "name": "zombie_pursuit:common/classic_horde_theme",
+                "stream": true
+            }
+        ]
+    },
+    "desert_horde_theme": {
+        "sounds": [
+            {
+                "name": "zombie_pursuit:common/desert_horde_theme",
+                "stream": true
+            }
+        ]
+    },
+    "rain_horde_theme": {
+        "sounds": [
+            {
+                "name": "zombie_pursuit:common/rain_horde_theme",
+                "stream": true
+            }
+        ]
+    },
+    "forest_horde_theme": {
+        "sounds": [
+            {
+                "name": "zombie_pursuit:common/forest_horde_theme",
+                "stream": true
+            }
+        ]
+    },
+    "swamp_horde_theme": {
+        "sounds": [
+            {
+                "name": "zombie_pursuit:common/swamp_horde_theme",
+                "stream": true
+            }
+        ]
+    },
+    "jungle_horde_theme": {
+        "sounds": [
+            {
+                "name": "zombie_pursuit:common/jungle_horde_theme",
+                "stream": true
+            }
+        ]
+    },
+    "cold_horde_theme": {
+        "sounds": [
+            {
+                "name": "zombie_pursuit:common/cold_horde_theme",
+                "stream": true
+            }
+        ]
+    },
+    "ceda_suit_deflate": {
+        "sounds": [
+            {
+                "name": "zombie_pursuit:common/ceda_suit_deflate",
+                "volume": 0.55
+            },
+            {
+                "name": "zombie_pursuit:common/ceda_suit_deflate_02",
+                "volume": 0.55
+            },
+            {
+                "name": "zombie_pursuit:common/ceda_suit_deflate_03",
+                "volume": 0.55
+            }
+        ]
+    },
+    "clown_step": {
+        "sounds": [
+            {
+                "name": "zombie_pursuit:common/clown_step",
+                "volume": 0.48
+            },
+            {
+                "name": "zombie_pursuit:common/clown_step2",
+                "volume": 0.48
+            },
+            {
+                "name": "zombie_pursuit:common/clown_step3",
+                "volume": 0.48
+            },
+            {
+                "name": "zombie_pursuit:common/clown_step4",
+                "volume": 0.48
+            }
+        ]
+    },
+    "clown_damaged": {
+        "sounds": [
+            {
+                "name": "zombie_pursuit:common/clown_damaged",
+                "volume": 0.9
+            }
+        ]
+    },
+    "not_a_laughing_matter": {
+        "sounds": [
+            {
+                "name": "zombie_pursuit:common/not_a_laughing_matter",
+                "stream": true
+            }
+        ]
+    },
+    "zombies_rules": {
+        "sounds": [
+            {
+                "name": "zombie_pursuit:common/zombies_rules",
+                "stream": true
+            }
+        ]
+    },
+    "re_your_brains": {
+        "sounds": [
+            {
+                "name": "zombie_pursuit:common/re_your_brains",
+                "stream": true
+            }
+        ]
+    },
+    "midnight_ride": {
+        "sounds": [
+            {
+                "name": "zombie_pursuit:common/midnight_ride",
+                "stream": true
+            }
+        ]
+    },
+    "one_bad_man": {
+        "sounds": [
+            {
+                "name": "zombie_pursuit:common/one_bad_man",
+                "stream": true
+            }
+        ]
+    }
+}

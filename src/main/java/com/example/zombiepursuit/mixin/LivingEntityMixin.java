@@ -1,0 +1,72 @@
+package com.example.zombiepursuit.mixin;
+
+import com.example.zombiepursuit.ZombiePursuitTags;
+import com.example.zombiepursuit.ZombiePursuitEvents;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+@Mixin({LivingEntity.class})
+public abstract class LivingEntityMixin {
+   @Inject(
+      method = {"hasLineOfSight"},
+      at = {@At("RETURN")},
+      cancellable = true
+   )
+   private void left4dead$seeThroughTransparentBlocks(Entity target, CallbackInfoReturnable<Boolean> cir) {
+      if (!(Boolean)cir.getReturnValue()) {
+         LivingEntity observer = (LivingEntity)(Object) this;
+         if (observer instanceof Mob) {
+            if (target instanceof Player player) {
+               if (observer.level() == player.level()) {
+                  if (observer instanceof Zombie zombie && ZombiePursuitEvents.isChasing(zombie)) {
+                     if (hasLineOfSightThroughTransparentBlocks(observer, player)) {
+                        cir.setReturnValue(true);
+                     }
+
+                     return;
+                  }
+               }
+            }
+         }
+      }
+   }
+
+   private static boolean hasLineOfSightThroughTransparentBlocks(LivingEntity observer, Player player) {
+      Vec3 start = observer.getEyePosition();
+      Vec3 end = player.getEyePosition();
+      Vec3 difference = end.subtract(start);
+      double distance = difference.length();
+      if (distance < 0.001) {
+         return true;
+      } else {
+         Vec3 direction = difference.normalize();
+         double step = 0.05;
+         int steps = (int)Math.ceil(distance / step);
+
+         for (int i = 0; i <= steps; i++) {
+            double travelled = Math.min((double)i * step, distance);
+            Vec3 position = start.add(direction.scale(travelled));
+            BlockState state = observer.level().getBlockState(BlockPos.containing(position));
+            if (!state.isAir() && !isTransparentForMobVision(state)) {
+               return false;
+            }
+         }
+
+         return true;
+      }
+   }
+
+   private static boolean isTransparentForMobVision(BlockState state) {
+      return ZombiePursuitTags.isSeeThrough(state);
+   }
+}

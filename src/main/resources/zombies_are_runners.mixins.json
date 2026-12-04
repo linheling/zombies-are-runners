@@ -1,0 +1,20 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.example.zombiepursuit.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "LivingEntityDimensionsMixin",
+    "LivingEntityMixin",
+    "BreakDoorGoalMixin",
+    "ZombieDrownedConversionMixin",
+    "ZombieSwimStateMixin",
+    "ZombieSwimEyeHeightMixin",
+    "HuskCrawlMixin",
+    "SickLieMixin",
+    "TargetGoalMemoryMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
