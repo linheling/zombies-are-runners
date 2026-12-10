@@ -94,6 +94,10 @@ public final class ZombiePursuitConfig {
    public static final IntValue FLOW_FIELD_MIN_REBUILD_TICKS;
    public static final IntValue FLOW_FIELD_RESCAN_TICKS;
    public static final BooleanValue DEBUG_FLOW_FIELD;
+   public static final BooleanValue ENABLE_PATH_BUDGET;
+   public static final DoubleValue PATH_BUDGET_MULTIPLIER;
+   public static final IntValue PATH_BUDGET_STALL_TICKS;
+   public static final BooleanValue DEBUG_PATH_BUDGET;
 
    private ZombiePursuitConfig() {
    }
@@ -301,7 +305,7 @@ public final class ZombiePursuitConfig {
          );
       builder.pop();
       builder.push("flowfield");
-      builder.comment("EXPERIMENTAL (test branch): replace the per-zombie A* dispatch with one shared distance field");
+      builder.comment("EXPERIMENTAL: replace the per-zombie A* dispatch with one shared distance field");
       builder.comment("rooted at the player, refreshed on a quantised anchor. Off by default: the field is only a");
       builder.comment("routing layer, and the vanilla melee goal still owns the last few blocks and the damage.");
       ENABLE_FLOW_FIELD = builder.comment("Steer chasing zombies from a shared flow field instead of their own A* search.")
@@ -320,6 +324,24 @@ public final class ZombiePursuitConfig {
          .defineInRange("flowFieldRescanTicks", 20, 5, 200);
       DEBUG_FLOW_FIELD = builder.comment("Log flow field counters (builds / expansions / steers / fallbacks) every 200 ticks.")
          .define("debugFlowField", false);
+      builder.pop();
+      builder.push("pathing");
+      builder.comment("Pathfinder budget scaling. NeoForge bakes maxVisitedNodes = floor(FOLLOW_RANGE * 16) into each");
+      builder.comment("zombie's PathFinder once (560 nodes for FOLLOW_RANGE 35); this shrinks it for zombies whose");
+      builder.comment("searches keep failing to reach their target, instead of shortening the hunting range itself.");
+      ENABLE_PATH_BUDGET = builder
+         .comment("Scale the pathfinder node budget down for zombies that keep failing to reach their target.")
+         .define("enablePathBudgetScaling", true);
+      PATH_BUDGET_MULTIPLIER = builder
+         .comment("Multiplier applied while stalled. 0.686 turns 560 nodes into 384 (the value measured in HANDOVER §4.12:")
+         .comment("block queries per search -5.9%, tick CPU -7.4%). 1.0 disables the effect.")
+         .defineInRange("pathBudgetMultiplier", 0.686, 0.3, 1.0);
+      PATH_BUDGET_STALL_TICKS = builder
+         .comment("How long (ticks) a chasing zombie may make no progress before its budget drops. Progress is measured")
+         .comment("as distance travelled, so a long but walkable path is never punished, and the scripted movement")
+         .comment("phases (climbing, ledge grab, parkour, crawl, duck, swim, sick) are exempt.")
+         .defineInRange("pathBudgetStallTicks", 60, 20, 400);
+      DEBUG_PATH_BUDGET = builder.comment("Log every budget engage/release.").define("debugPathBudget", false);
       builder.pop();
       SPEC = builder.build();
    }

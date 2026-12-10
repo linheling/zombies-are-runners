@@ -278,6 +278,7 @@ public final class ZombiePursuitEvents {
    }
 
    private static void tickChase(Zombie zombie) {
+      PathBudget.update(zombie);
       setChasing(zombie, true);
       setMovementSpeed(zombie, (Double)ZombiePursuitConfig.CHASE_SPEED.get());
       SoundController.chase(zombie);
@@ -329,6 +330,7 @@ public final class ZombiePursuitEvents {
    }
 
    private static void returnToCalm(Zombie zombie) {
+      PathBudget.release(zombie);
       CompoundTag state = ZombiePursuitData.of(zombie);
       state.putInt("zombie_pursuit.phase", 0);
       state.remove("zombie_pursuit.pause_ticks");

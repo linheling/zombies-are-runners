@@ -385,6 +385,43 @@ chunk section。所以只统计 `Level` 会漏掉 A\* 的全部开销。做法�
 - `ClownZombie` 的聚集扫描里那个 `moveTo` 还没过 `ZombiePathfinding` 闸门（已有 8 tick 节流 + `isDone()` 门控，风险低）。
 - `ZombieSickness.tickDown` 仍每 tick 调 `ClimbShared.freeze()`（内含 `navigation.stop()`）。病躺时没有 target 所以不会真引发 A\*，只是无谓调用，可改 `hold()`。
 
+### 4.14 寻路预算按"卡住"缩放（2026-12-10）
+
+**来源**：§4.12 的实测结论一直没落地。`PathNavigation.setMaxVisitedNodesMultiplier(0.686)` 把 560 节点预算压到 384，
+实测**每次搜索的方块查询 −5.9%、tick CPU −7.4%**，而且不动 `FOLLOW_RANGE`（不会缩短 64 格长记忆）。
+
+**`canReach()` 不能当触发器（本次实测推翻的假设）**
+
+在"玩家站在 5 格柱顶、12 只僵尸围住"的场地上实测 `getPath()` 分布：
+
+```
+t=100..300  reachable=4..6   partial=0   noPath=6..8
+t=400..1100 reachable=3      partial=0   noPath=9      ← 冻结（见 §8 第 17 条）
+```
+
+**一只僵尸都没拿到"部分路径"**——主要失败形态是 `createPath` 直接返回 `null`。所以沿用 §4.13 那句
+"失败的搜索不返回 null，而是 `canReach()==false` 的部分路径"去做判据，在这里**一次都不会触发**。
+（第二个坑：被预算截断的长路径同样报 `canReach()==false`，拿它当判据会给"只是路远"的僵尸降预算，
+越截断越容易再截断。）
+
+**实现（`PathBudget`）**
+
+| 项 | 做法 |
+|---|---|
+| 判据 | **到目标的距离是否在缩小**。每 4 tick 采样，`CLOSING_SQR = 0.1²`。这是"卡住"的地面真值：挤在人群里被推来推去不缩小距离，长而可走的路会缩小 |
+| 触发 | 连续 `pathBudgetStallTicks`（默认 60 = 3 秒）没缩小 → `setMaxVisitedNodesMultiplier(0.686)` |
+| 恢复 | 一旦开始缩小、或进入脚本驱动相位 → `resetMaxVisitedNodesMultiplier()` |
+| 豁免 | 爬 / 扒边 / 跑酷 / 爬行 / 人泳 / 病躺。**`ZombieSqueeze.isDuck` 故意不在豁免里** —— 人群挤压既不驱动位移也不阻止寻路，把它列进去等于把最该抓的人群排除掉（实测撞出来的） |
+| 挂点 | `tickChase` 第一行（每 tick 两次字段读）；`returnToCalm` 里释放 |
+
+配置 `pathing` 段：`enablePathBudgetScaling`(true) / `pathBudgetMultiplier`(0.686) / `pathBudgetStallTicks`(60) / `debugPathBudget`(false)。
+
+**验证状态**
+
+- ✅ `build --offline` 通过；`runServer` → `Done (0.524s)`，0 ERROR；配置读回生效（`cfg=true`）；`debugPathBudget=false` 时 0 条日志。
+- ❌ **触发器没有被验证**。三版探针（`canReach` 版 / 位移版 / 距离版）在同一场地里都是 `engage=0`，且上面那张表的计数在 t≈300~400 之后**完全冻结**。配合 §4.13 那次直接测到的 `EntityTickEvent.Post` 对僵尸停止投递（`tickEntries` 1785 → 0），结论是**探针造的这批僵尸跑到中途后不再 tick**，挂在 `tickChase` 上的 `update()` 自然不会执行。**这是测量环境的问题，不是这段代码的证据**（见 §8 第 17 条）。
+- 所以：上线前请在真实存档里开 `debugPathBudget=true` 跑一轮，确认 `engage` 只出现在真正卡住的僵尸身上、并且卡住几秒后能自己 `release`。默认开着的理由是**最坏情况也只是"本来就寻不到路的僵尸拿到更小的预算"**，而不满意时一个配置键就能回到原样。
+
 ---
 
 ## 5. 配置
@@ -404,6 +441,8 @@ chunk section。所以只统计 `Level` 会漏掉 A\* 的全部开销。做法�
 **列表** `zombieBehaviorEntities` / `huskBehaviorEntities`（哪些实体套用僵尸行为）
 
 **数值**（`hearing` 段）`breakRadius` 24 / `placeRadius` 18 / `runRadius` 12 / `runIntervalTicks` 10 / `lockOnRadius` 12 / `investigateSeconds` 8
+
+**数值**（`pathing` 段）`enablePathBudgetScaling` true · `pathBudgetMultiplier` 0.686 · `pathBudgetStallTicks` 60 · `debugPathBudget` false（见 §4.14）
 
 > 改 `gradle.properties` 的 `mod_version` 后**必须 clean 或 `processResources --rerun-tasks`**，否则 jar 内 `neoforge.mods.toml` 仍是旧版本号（Gradle 不把 gradle.properties 当 processResources 的输入）。这个坑在别的项目上踩过。
 
@@ -499,6 +538,10 @@ Get-NetTCPConnection -LocalPort 25565 -State Listen   # 找到 OwningProcess
 14. **`(tickCount & 1) == 0` 这类节流在大群里等于同步突发**：同 tick 生成的一伙僵尸 tickCount 相同，全部落在同一批 tick 上扫描。用 `(tickCount + entity.getId())` 把相位打散，峰值立刻摊开。
 15. **测 MSPT 的正确姿势**：临时探针 + `FakePlayer` + 在**运行期**用 `ModConfigSpec.BooleanValue#set` 逐项关模块，`ServerTickEvent.Pre→Post` 量墙钟。比 JFR 快得多——JFR 会被 `setBlockAndUpdate` 搭场地时的区块生成噪声淹没（实测 worldgen 占 13% 采样），还得按时间戳切窗口。
 16. **别把 jar 的 sha256 当指纹记进文档**：本工程 `build.gradle` 的 `jar { manifest { ... "Implementation-Timestamp": new Date() ... } }` 让每次构建的 jar 都不相同（哈希变、体积甚至会差 1 字节）。同一个源码树连 build 两次就是两个哈希——所以文档里只能写"哪一次构建的哈希"，验产物请核 **内容**（`entries` 数、mixin 清单、`META-INF/neoforge.mods.toml` 里的 `version`）而不是整包哈希。
+
+17. **探针里"僵尸不动了"先怀疑探针本身**：在 `ServerStartedEvent` 里用 `EntityType.create` + `addFreshEntity` 造的僵尸，跑到 t≈300~400 之后会**整体停止 tick**。现象是：`EntityTickEvent.Post` 的入口计数器归零、`getNavigation().getPath()` 返回的对象不再更换、`getPath()` 统计完全冻结，但实体仍然存在、`getEntitiesOfClass` 仍能查到、同期 `ServerTickEvent.Post` 一切正常。三版不同设计的探针全部复现，机制**未定位**。后果：**所有挂在实体 tick 上的功能（§4.13 的流场、§4.14 的预算缩放）都没法用这种探针验证**——要么用真实玩家进服，要么先解决这个冻结。反过来，读这类探针的日志时，看到"数字不变"要先想到这条，而不是先改被测代码。
+
+18. **`PathNavigation.createPath` 有 12 个重载**：想用 mixin 数"发生了多少次寻路"，`method = "createPath"` 只会命中其中一个（实测只数到 3~7 次，而同期方块查询是几千/tick）。要么写完整描述符，要么换计数器（`PathNavigationRegion#getBlockState` 是好用的那个）。
 
 更多历史细节见 `PORTING.md`（§1–§13，含 Sable 子级方块的坐标系、爬行 mixin、循声、转圈，以及每条的验证输出）。
 
