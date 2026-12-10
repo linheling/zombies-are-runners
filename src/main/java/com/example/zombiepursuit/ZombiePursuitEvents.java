@@ -169,6 +169,7 @@ public final class ZombiePursuitEvents {
                break;
             case 2:
                tickChase(zombie);
+               FlowFieldSteering.steer(zombie);
                tryBreakGlass(zombie);
                break;
             default:

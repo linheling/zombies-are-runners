@@ -88,6 +88,12 @@ public final class ZombiePursuitConfig {
    public static final DoubleValue ONE_BAD_MAN_DISC_CHANCE;
    public static final DoubleValue MIDNIGHT_RIDE_DISC_CHANCE;
    public static final ConfigValue<List<? extends String>> DISC_LOOT_TABLES;
+   public static final BooleanValue ENABLE_FLOW_FIELD;
+   public static final IntValue FLOW_FIELD_RADIUS;
+   public static final IntValue FLOW_FIELD_MAX_NODES;
+   public static final IntValue FLOW_FIELD_MIN_REBUILD_TICKS;
+   public static final IntValue FLOW_FIELD_RESCAN_TICKS;
+   public static final BooleanValue DEBUG_FLOW_FIELD;
 
    private ZombiePursuitConfig() {
    }
@@ -293,6 +299,27 @@ public final class ZombiePursuitConfig {
             ),
             o -> o instanceof String
          );
+      builder.pop();
+      builder.push("flowfield");
+      builder.comment("EXPERIMENTAL (test branch): replace the per-zombie A* dispatch with one shared distance field");
+      builder.comment("rooted at the player, refreshed on a quantised anchor. Off by default: the field is only a");
+      builder.comment("routing layer, and the vanilla melee goal still owns the last few blocks and the damage.");
+      ENABLE_FLOW_FIELD = builder.comment("Steer chasing zombies from a shared flow field instead of their own A* search.")
+         .define("enableFlowField", false);
+      FLOW_FIELD_RADIUS = builder
+         .comment("Half-extent (blocks) of the field box around the player. Field node count grows with its square;")
+         .comment("a rebuild covers this whole box, so a bigger radius only pays off with more zombies inside it.")
+         .defineInRange("flowFieldRadius", 32, 8, 96);
+      FLOW_FIELD_MAX_NODES = builder.comment("Hard cap on nodes expanded per rebuild. Reaching it truncates the field, never stalls it.")
+         .defineInRange("flowFieldMaxNodes", 12000, 1000, 200000);
+      FLOW_FIELD_MIN_REBUILD_TICKS = builder
+         .comment("Minimum ticks between two rebuilds. This is the amortisation knob: a rebuild costs the whole box,")
+         .comment("and smaller values make the field approach (and eventually exceed) the cost it replaces.")
+         .defineInRange("flowFieldMinRebuildTicks", 4, 1, 100);
+      FLOW_FIELD_RESCAN_TICKS = builder.comment("How long (ticks) a zombie keeps a route before asking the field for a new one.")
+         .defineInRange("flowFieldRescanTicks", 20, 5, 200);
+      DEBUG_FLOW_FIELD = builder.comment("Log flow field counters (builds / expansions / steers / fallbacks) every 200 ticks.")
+         .define("debugFlowField", false);
       builder.pop();
       SPEC = builder.build();
    }
