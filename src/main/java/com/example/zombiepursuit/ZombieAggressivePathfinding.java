@@ -41,7 +41,7 @@ public final class ZombieAggressivePathfinding {
             if ((Boolean)ZombiePursuitConfig.ENABLE_AGGRESSIVE_PATHFINDING.get()) {
                if (!ZombieLedgeGrab.isBusy(zombie) && !ZombieSickness.isFrozen(zombie)) {
                   if (!ZombieClimbing.isClimbing(zombie)) {
-                     if (!ZombieSwim.shouldHumanSwim(zombie) && !ZombieParkour.isJumping(zombie) && !hasLivePath(zombie)) {
+                     if (!ZombieSwim.shouldHumanSwim(zombie) && !ZombieParkour.isJumping(zombie) && !hasLivePath(zombie) && !FlowFieldSteering.isSteered(zombie)) {
                         LivingEntity target = zombie.getTarget();
                         if (target != null && target.isAlive()) {
                            Vec3 direction = getTargetDirection(zombie, target);
