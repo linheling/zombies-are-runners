@@ -88,6 +88,10 @@ public final class ZombiePursuitConfig {
    public static final DoubleValue ONE_BAD_MAN_DISC_CHANCE;
    public static final DoubleValue MIDNIGHT_RIDE_DISC_CHANCE;
    public static final ConfigValue<List<? extends String>> DISC_LOOT_TABLES;
+   public static final BooleanValue ENABLE_PATH_BUDGET;
+   public static final DoubleValue PATH_BUDGET_MULTIPLIER;
+   public static final IntValue PATH_BUDGET_STALL_TICKS;
+   public static final BooleanValue DEBUG_PATH_BUDGET;
 
    private ZombiePursuitConfig() {
    }
@@ -293,6 +297,24 @@ public final class ZombiePursuitConfig {
             ),
             o -> o instanceof String
          );
+      builder.pop();
+      builder.push("pathing");
+      builder.comment("Pathfinder budget scaling. NeoForge bakes maxVisitedNodes = floor(FOLLOW_RANGE * 16) into each");
+      builder.comment("zombie's PathFinder once (560 nodes for FOLLOW_RANGE 35); this shrinks it for zombies whose");
+      builder.comment("searches keep failing to reach their target, instead of shortening the hunting range itself.");
+      ENABLE_PATH_BUDGET = builder
+         .comment("Scale the pathfinder node budget down for zombies that keep failing to reach their target.")
+         .define("enablePathBudgetScaling", true);
+      PATH_BUDGET_MULTIPLIER = builder
+         .comment("Multiplier applied while stalled. 0.686 turns 560 nodes into 384 (the value measured in HANDOVER §4.12:")
+         .comment("block queries per search -5.9%, tick CPU -7.4%). 1.0 disables the effect.")
+         .defineInRange("pathBudgetMultiplier", 0.686, 0.3, 1.0);
+      PATH_BUDGET_STALL_TICKS = builder
+         .comment("How long (ticks) a chasing zombie may make no progress before its budget drops. Progress is measured")
+         .comment("as distance travelled, so a long but walkable path is never punished, and the scripted movement")
+         .comment("phases (climbing, ledge grab, parkour, crawl, duck, swim, sick) are exempt.")
+         .defineInRange("pathBudgetStallTicks", 60, 20, 400);
+      DEBUG_PATH_BUDGET = builder.comment("Log every budget engage/release.").define("debugPathBudget", false);
       builder.pop();
       SPEC = builder.build();
    }
