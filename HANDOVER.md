@@ -1,9 +1,9 @@
 # 交接文档 — Zombies Are Runners（NeoForge 1.21.1）
 
-> 最后更新：2026-12-10 · 交接人：白鸟 织（Shiori Ori）
+> 最后更新：2026-12-11 · 交接人：白鸟 织（Shiori Ori）
 > 项目根：`D:\C\MC\mods\projects\zombies-are-runners`
-> 当前产物：`build\libs\zombies_are_runners-1.7.0.jar`（约 27.7 MB）。**jar 不是字节可复现的**——manifest 的 `Implementation-Timestamp` 是构建时刻，每次 `build` 哈希都会变，所以哈希只能标记"某一次构建"，不能当指纹（见 §8 第 16 条）。
-> 发布产物 `D:\C\MC\mods\dist\zombies_are_runners-1.7.0-neoforge-1.21.1.jar` **已落后**（2026-12-04 20:43），发版前必须从 `build\libs` 重出并核验版本号
+> 当前产物：`build\libs\zombies_are_runners-1.7.1.jar`（约 27.7 MB）。**jar 不是字节可复现的**——manifest 的 `Implementation-Timestamp` 是构建时刻，每次 `build` 哈希都会变，所以哈希只能标记"某一次构建"，不能当指纹（见 §8 第 16 条）。
+> 发布产物 `D:\C\MC\mods\dist\zombies_are_runners-1.7.1-neoforge-1.21.1.jar`（1.7.0 的 dist 产物已被它取代）
 
 ---
 
@@ -17,11 +17,11 @@ mod 的核心玩法：僵尸会追人、会破门破玻璃、会爬栅栏翻墙�
 |---|---|
 | modId | `zombies_are_runners` |
 | 资源命名空间 | `zombie_pursuit`（沿用原版，**不要改**，否则所有贴图/音效路径失效） |
-| 版本 | 1.7.0（对应上游 1.7.0） |
+| 版本 | 1.7.1（上游 1.7.0 + 移植侧寻路两轮优化） |
 | Minecraft | 1.21.1（`minecraft_version_range=[1.21.1,1.21.2)`） |
 | NeoForge | 21.1.249 |
 | 构建 | moddev 2.0.144 · Gradle 9.2.1 · JDK 21（Microsoft OpenJDK 21.0.9） |
-| 规模 | 80 个 java 文件 / 12,767 行 / **10 个 mixin**（清单见 `zombies_are_runners.mixins.json`） |
+| 规模 | 84 个 java 文件 / 13,554 行 / **10 个 mixin**（清单见 `zombies_are_runners.mixins.json`） |
 
 **构建靠离线缓存**：`maven.neoforged.net` 在本机被 DNS 污染（解析到 Twitter/Facebook 网段，TCP443 超时），但 NeoForm 构件已在全局 Gradle 缓存里，所以：
 
@@ -422,6 +422,15 @@ t=400..1100 reachable=3      partial=0   noPath=9      ← 冻结（见 §8 第 
 - ❌ **触发器没有被验证**。三版探针（`canReach` 版 / 位移版 / 距离版）在同一场地里都是 `engage=0`，且上面那张表的计数在 t≈300~400 之后**完全冻结**。配合 §4.13 那次直接测到的 `EntityTickEvent.Post` 对僵尸停止投递（`tickEntries` 1785 → 0），结论是**探针造的这批僵尸跑到中途后不再 tick**，挂在 `tickChase` 上的 `update()` 自然不会执行。**这是测量环境的问题，不是这段代码的证据**（见 §8 第 17 条）。
 - 所以：上线前请在真实存档里开 `debugPathBudget=true` 跑一轮，确认 `engage` 只出现在真正卡住的僵尸身上、并且卡住几秒后能自己 `release`。默认开着的理由是**最坏情况也只是"本来就寻不到路的僵尸拿到更小的预算"**，而不满意时一个配置键就能回到原样。
 
+### 4.15 共享流场寻路（2026-12-11 并入 main，**默认关闭**）
+
+整份设计/API 事实/踩坑在 **`FLOWFIELD.md`**，这里只记它和 main 的关系：
+
+- 分支 `test/flow-field-pathfinding` 已并入 main（合并提交 `c8f5543`），配置键在 `flowfield` 段，`enableFlowField=**false**`。
+- 它替换的是 §4.13 那条"每次派发一次 A\*"的路径：一次从玩家出发的 Dijkstra（`WalkNodeEvaluator` 扩展、成本照抄 `PathFinder`），所有追击僵尸从同一张距离场里读路线，成本对僵尸数**无关**。
+- **未被验证的核心问题**：A/B 没有测出来。原因是 §8 第 17 条那个"探针僵尸中途停止 tick"，不是代码本身。
+- 和 §4.14 的关系：两者互不冲突，但**不要同时开**——流场接管寻路时不产生 A\*，预算缩放自然无事可做；反过来预算缩放开着也不影响流场。上线验证时建议一次只开一个，否则读数无法归因。
+
 ---
 
 ## 5. 配置
@@ -443,6 +452,8 @@ t=400..1100 reachable=3      partial=0   noPath=9      ← 冻结（见 §8 第 
 **数值**（`hearing` 段）`breakRadius` 24 / `placeRadius` 18 / `runRadius` 12 / `runIntervalTicks` 10 / `lockOnRadius` 12 / `investigateSeconds` 8
 
 **数值**（`pathing` 段）`enablePathBudgetScaling` true · `pathBudgetMultiplier` 0.686 · `pathBudgetStallTicks` 60 · `debugPathBudget` false（见 §4.14）
+
+**开关**（`flowfield` 段，默认全关/默认值）`enableFlowField` **false** · `flowFieldRadius` 32 · `flowFieldMaxNodes` 12000 · `flowFieldMinRebuildTicks` 4 · `flowFieldRescanTicks` 20 · `debugFlowField` false（见 §4.15 与 `FLOWFIELD.md`）
 
 > 改 `gradle.properties` 的 `mod_version` 后**必须 clean 或 `processResources --rerun-tasks`**，否则 jar 内 `neoforge.mods.toml` 仍是旧版本号（Gradle 不把 gradle.properties 当 processResources 的输入）。这个坑在别的项目上踩过。
 

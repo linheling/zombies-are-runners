@@ -1,6 +1,6 @@
-# 流场寻路实验（test/flow-field-pathfinding 分支）
+# 流场寻路实验（已并入 main，默认关闭）
 
-> 2026-12-10 · 分支 `test/flow-field-pathfinding` · **默认关闭**（`flowfield.enableFlowField=false`）
+> 2026-12-11 并入 `main`（合并提交 `c8f5543`）· **默认关闭**（`flowfield.enableFlowField=false`）
 > 结论先说：**代码写完了、能编译、能起服、挂钩确实被调用；但"A/B 更低消耗"没有被测出来**，
 > 因为测量场地本身出了问题（见 §5）。不要把这份实现当成已验证的优化。
 
