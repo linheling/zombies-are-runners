@@ -24,7 +24,7 @@
 | 注册 | `ZombiePursuitSounds` / `ZombiePursuitItems` / `ZombiePursuitParticles` / `ZombiePursuitData`（数据附件） |
 | 配置 | `ZombiePursuitConfig`（`ModConfigSpec`，COMMON，`config/zombies_are_runners-common.toml`，与 1.20.1 同键名） |
 | 网络 | `ZombiePursuitNetwork`：4 个 `CustomPacketPayload`（沙尘/尸潮音乐/小丑音乐/挨打音乐），服务端→客户端 |
-| 行为 | 事件类（`ZombiePursuitEvents` 等）+ 每 tick 判定 + 若干 `Goal` 子类 + 8 个 Mixin |
+| 行为 | 事件类（`ZombiePursuitEvents` 等）+ 每 tick 判定 + 若干 `Goal` 子类 + **10 个 Mixin**（清单以 `zombies_are_runners.mixins.json` 为准） |
 | 客户端 | 三个渲染器（Zombie/Husk/Drowned 替换）+ 模型 + 图层 + 姿势动画 + 粒子 + 音乐实例 + HUD 图层 |
 | 资源 | 完全沿用原 `zombie_pursuit` 命名空间：音效 251 个、贴图 18 张、唱片模型、`assets/minecraft/sounds.json` 原版音效覆盖 |
 

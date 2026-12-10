@@ -43,7 +43,7 @@ public final class JukeboxDiscs {
    @SubscribeEvent
    public static void onRightClickBlock(RightClickBlock event) {
       Level level = event.getLevel();
-      if (!level.isClientSide() && !event.isCanceled()) {
+      if (!level.isClientSide() && !event.isCanceled() && (Boolean)ZombiePursuitConfig.ENABLE_MOD.get()) {
          Item item = event.getItemStack().getItem();
          if (ZombiePursuitItems.lengthOf(item) >= 0) {
             BlockPos pos = event.getPos();
@@ -59,6 +59,17 @@ public final class JukeboxDiscs {
    public static void onLevelTick(LevelTickEvent.Post event) {
       if (event.getLevel() instanceof ServerLevel level) {
          Map<BlockPos, JukeboxDiscs.Session> map = ACTIVE.get(level.dimension());
+         if (!(Boolean)ZombiePursuitConfig.ENABLE_MOD.get()) {
+            // The master switch is the control arm of every performance comparison, so it has to stop the sessions
+            // that are already running too — otherwise a disc inserted before the switch was thrown keeps spawning
+            // its horde with the mod "off".
+            if (map != null && !map.isEmpty()) {
+               map.clear();
+            }
+
+            return;
+         }
+
          if (map != null && !map.isEmpty()) {
             long now = level.getGameTime();
             Iterator<Entry<BlockPos, JukeboxDiscs.Session>> it = map.entrySet().iterator();

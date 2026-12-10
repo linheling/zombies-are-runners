@@ -17,6 +17,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.JukeboxBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.pathfinder.Path;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.bus.api.EventPriority;
@@ -137,6 +138,13 @@ public final class DiscHorde {
             return;
          }
 
+         if (!(Boolean)ZombiePursuitConfig.ENABLE_MOD.get()) {
+            // Self-healing release: a horde lured before the master switch was thrown drops its lure on the next
+            // tick instead of walking to a jukebox for the rest of its life.
+            unlure(zombie);
+            return;
+         }
+
          Level level = zombie.level();
          BlockPos jukebox = new BlockPos(
             data.getInt("zombie_pursuit.disc_x"), data.getInt("zombie_pursuit.disc_y"), data.getInt("zombie_pursuit.disc_z")
@@ -161,11 +169,19 @@ public final class DiscHorde {
                   double cz = (double)jukebox.getZ() + 0.5;
                   if (zombie.distanceToSqr(cx, cy, cz) <= 6.25) {
                      zombie.getNavigation().stop();
+                     ZombiePathfinding.clear(zombie);
                      return;
                   }
 
-                  if (zombie.tickCount % 10 == 0 || zombie.getNavigation().isDone()) {
-                     zombie.getNavigation().moveTo(cx, cy, cz, 1.25);
+                  // isDone() means "I want a path" (empty navigator, or the last node was just walked), not "I may
+                  // search now": the whole disc horde spawned on one tick used to repath on one tick together,
+                  // and a jukebox behind a wall re-searched as fast as the partial path walked out.
+                  if (zombie.getNavigation().isDone() && ZombiePathfinding.claimAttempt(zombie, 10)) {
+                     Path path = zombie.getNavigation().createPath(cx, cy, cz, 1);
+                     ZombiePathfinding.noteResult(zombie, path, 40);
+                     if (path != null) {
+                        zombie.getNavigation().moveTo(path, 1.25);
+                     }
                   }
 
                   return;

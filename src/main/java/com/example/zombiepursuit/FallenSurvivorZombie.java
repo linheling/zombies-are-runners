@@ -478,8 +478,15 @@ public final class FallenSurvivorZombie {
             if (!ZombieClimbing.isClimbing(this.zombie) && !ZombieLedgeGrab.isBusy(this.zombie) && !ZombieParkour.isJumping(this.zombie)) {
                PathNavigation navigation = this.zombie.getNavigation();
                if (--this.repathCooldown <= 0 || navigation.isDone()) {
-                  this.repathCooldown = 10;
-                  this.runAwayFrom(threat, navigation);
+                  // One round is up to five full searches (four random candidates plus the fallback), so the gate
+                  // matters more here than anywhere else: a survivor in a dead end used to restart the round the
+                  // moment the empty path walked out, and a round that finds nothing now backs off as well.
+                  if (ZombiePathfinding.claimAttempt(this.zombie, 10)) {
+                     this.repathCooldown = 10;
+                     if (!this.runAwayFrom(threat, navigation)) {
+                        ZombiePathfinding.noteFailure(this.zombie, 30);
+                     }
+                  }
                }
             }
          }
@@ -491,7 +498,7 @@ public final class FallenSurvivorZombie {
          return Math.max(1.0, chase / calm) * (Double)ZombiePursuitConfig.FALLEN_SURVIVOR_FLEE_SPEED_MULTIPLIER.get();
       }
 
-      private void runAwayFrom(LivingEntity threat, PathNavigation navigation) {
+      private boolean runAwayFrom(LivingEntity threat, PathNavigation navigation) {
          double speed = this.fleeSpeedModifier();
          double currentDistSq = threat.distanceToSqr(this.zombie);
 
@@ -500,7 +507,7 @@ public final class FallenSurvivorZombie {
             if (pos != null && !(threat.distanceToSqr(pos.x, pos.y, pos.z) < currentDistSq)) {
                Path path = navigation.createPath(pos.x, pos.y, pos.z, 0);
                if (path != null && navigation.moveTo(path, speed)) {
-                  return;
+                  return true;
                }
             }
          }
@@ -516,9 +523,11 @@ public final class FallenSurvivorZombie {
          Path path = navigation.createPath(this.zombie.getX() + away.x, this.zombie.getY(), this.zombie.getZ() + away.z, 0);
          if (path != null) {
             navigation.moveTo(path, speed);
-         } else {
-            this.zombie.getMoveControl().setWantedPosition(this.zombie.getX() + away.x, this.zombie.getY(), this.zombie.getZ() + away.z, speed);
+            return true;
          }
+
+         this.zombie.getMoveControl().setWantedPosition(this.zombie.getX() + away.x, this.zombie.getY(), this.zombie.getZ() + away.z, speed);
+         return false;
       }
    }
 

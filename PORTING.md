@@ -98,6 +98,8 @@ data/zombie_pursuit/jukebox_song/{re_your_brains,midnight_ride,one_bad_man}.json
 
 必须改的注入点（`Entity#getEyeHeight(Pose, EntityDimensions)` 在 1.21 没了，`getEyeHeight(Pose)`/`getEyeHeight()` 变 final 且走缓存）：
 
+> ⚠️ **本节关于 `getDimensions` 的结论已被 §12 推翻**：`LivingEntity#getDimensions(Pose)` 是 `final` **且重写了** `Entity` 的同名方法，挂在 `Entity` 上的注入对任何生物**一次都不会执行**。尺寸逻辑现在统一在 `LivingEntityDimensionsMixin`（一条五级姿势优先级链），下表那三条 mixin 只保留 `getEyeY` / `getEyeHeight`。读本节时以 §12 为准。
+
 | Mixin | 处理 |
 |---|---|
 | `ZombieSwimEyeHeightMixin` | 去掉 2 参 `getEyeHeight` 注入；游泳判定用的 `getDimensions(Pose)` 挪到这里（Entity 上） |

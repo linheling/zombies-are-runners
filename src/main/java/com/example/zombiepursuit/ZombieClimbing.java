@@ -254,7 +254,10 @@ public final class ZombieClimbing {
                }
             }
 
-            ClimbShared.freeze(zombie);
+            // Sustained phase: the melee goal is locked out (no path is created that would need clearing), so only
+            // dampen movement here. Freezing the navigation every tick used to pay an A* per search interval.
+            ZombieActionLock.lock(zombie, 4);
+            ClimbShared.hold(zombie);
             EnhancedAiCompat.stopBlockBreaking(zombie);
             zombie.swinging = false;
             zombie.swingTime = 0;

@@ -1,5 +1,10 @@
 package com.example.zombiepursuit;
 
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Zombie;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
@@ -25,6 +30,14 @@ public final class ZombieStepUp {
     */
    private static final float STEP_HEIGHT = 1.125F;
 
+   /**
+    * Removable so the ability can be handed back. Writing {@code setBaseValue} — the previous implementation —
+    * clobbered whatever a datapack or another mod had set and survived the master switch being turned off, which
+    * meant "mod disabled" was not the same as "vanilla zombies" in a performance comparison.
+    */
+   private static final ResourceLocation MODIFIER_ID =
+         ResourceLocation.fromNamespaceAndPath(ZombiePursuitMod.MOD_ID, "easy_step_up");
+
    private ZombieStepUp() {
    }
 
@@ -43,15 +56,38 @@ public final class ZombieStepUp {
    }
 
    private static void apply(Zombie zombie) {
-      if ((Boolean)ZombiePursuitConfig.ENABLE_MOD.get() && (Boolean)ZombiePursuitConfig.ENABLE_EASY_STEP_UP.get()) {
-         if (zombie.maxUpStep() < STEP_HEIGHT) {
-            // 1.20.5 moved step height onto an attribute, so there is no setMaxUpStep anymore.
-            net.minecraft.world.entity.ai.attributes.AttributeInstance step =
-                    zombie.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.STEP_HEIGHT);
-            if (step != null) {
-               step.setBaseValue(STEP_HEIGHT);
-            }
+      AttributeInstance step = zombie.getAttribute(Attributes.STEP_HEIGHT);
+      if (step == null) {
+         return;
+      }
+
+      boolean wanted = (Boolean)ZombiePursuitConfig.ENABLE_MOD.get()
+            && (Boolean)ZombiePursuitConfig.ENABLE_EASY_STEP_UP.get();
+      AttributeModifier existing = step.getModifier(MODIFIER_ID);
+      if (!wanted) {
+         if (existing != null) {
+            step.removeModifier(MODIFIER_ID);
          }
+
+         return;
+      }
+
+      // Relative to the current base value, so another mod's or a datapack's setting still wins when it is higher.
+      double extra = Math.max(0.0, (double) STEP_HEIGHT - step.getBaseValue());
+      if (extra <= 0.0) {
+         if (existing != null) {
+            step.removeModifier(MODIFIER_ID);
+         }
+
+         return;
+      }
+
+      if (existing == null || Math.abs(existing.amount() - extra) > 1.0E-4) {
+         if (existing != null) {
+            step.removeModifier(MODIFIER_ID);
+         }
+
+         step.addTransientModifier(new AttributeModifier(MODIFIER_ID, extra, Operation.ADD_VALUE));
       }
    }
 }

@@ -64,7 +64,9 @@ public final class ClownZombie {
    }
 
    public static boolean isAttracted(Zombie zombie) {
-      return ZombiePursuitData.of(zombie).getBoolean("zombie_pursuit.clown_attract");
+      // Gated on the master switch as well: attract markers are plain NBT, so with the mod off they would keep
+      // suppressing the "calm down" branch forever.
+      return (Boolean)ZombiePursuitConfig.ENABLE_MOD.get() && ZombiePursuitData.of(zombie).getBoolean("zombie_pursuit.clown_attract");
    }
 
    public static void setClown(Zombie zombie, boolean clown) {
@@ -231,6 +233,11 @@ public final class ClownZombie {
    private static void tickClown(Zombie zombie) {
       if (zombie.level() instanceof ServerLevel level) {
          ensureSkin(zombie);
+         if (!(Boolean)ZombiePursuitConfig.ENABLE_MOD.get()) {
+            // stopMusic only broadcasts on the transition, so this releases the music once and costs nothing after.
+            stopMusic(zombie);
+            return;
+         }
          // The gather scan is O(entity sections) — it walks every entity in a ~60 block cube — and the block below
          // it re-issues a navigation.moveTo (a full A*) for every attracted mob. Running that per tick per clown
          // was the single most expensive per-tick pattern in the mod. Stagger by entity id so a group of clowns
@@ -262,8 +269,13 @@ public final class ClownZombie {
                }
             }
 
-            if (packOnPlayer >= 11) {
+            if (packOnPlayer >= MUSIC_PACK_SIZE) {
                startMusic(zombie);
+               // Heartbeat: the playing state is per player and only transitions used to be sent, so a player who
+               // walked into range after the clown started was never told, and one clown stopping muted the theme
+               // while an overlapping clown was still playing. Re-sending every scan keeps the client's short
+               // lease alive; it costs one small packet per player in range.
+               broadcastMusic(zombie, true);
             } else {
                stopMusic(zombie);
             }

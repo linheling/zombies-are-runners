@@ -31,7 +31,12 @@ public abstract class TargetGoalMemoryMixin {
       }
 
       if (ZombieMemory.shouldKeepTarget(this.mob, target)) {
-         this.mob.setTarget(target);
+         // NeoForge fires LivingChangeTargetEvent from Mob#setTarget unconditionally — same target or not — and this
+         // runs on every canContinueToUse check, so re-asserting an unchanged target is a per tick event for no
+         // state change.
+         if (this.mob.getTarget() != target) {
+            this.mob.setTarget(target);
+         }
          cir.setReturnValue(true);
       }
    }

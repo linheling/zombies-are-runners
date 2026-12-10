@@ -11,6 +11,7 @@
     "ZombieSwimStateMixin",
     "ZombieSwimEyeHeightMixin",
     "HuskCrawlMixin",
+    "MeleeAttackGoalLockMixin",
     "SickLieMixin",
     "TargetGoalMemoryMixin"
   ],

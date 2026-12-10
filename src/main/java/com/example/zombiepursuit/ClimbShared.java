@@ -81,6 +81,18 @@ final class ClimbShared {
 
    static void freeze(Mob mob) {
       mob.getNavigation().stop();
+      hold(mob);
+   }
+
+   /**
+    * Keeps a scripted mob from drifting without touching the navigation.
+    *
+    * <p>{@code PathNavigation.stop()} used to be called every tick during climbing, ledge grabbing and parkour to
+    * keep vanilla from steering the mob away — but an empty navigator makes the melee goal end and re-search, so
+    * the sustained phases were paying one A* per search interval to achieve nothing. The sustained phases now lock
+    * the melee goal out ({@link ZombieActionLock}) and only dampen the movement here.</p>
+    */
+   static void hold(Mob mob) {
       mob.getMoveControl().setWantedPosition(mob.getX(), mob.getY(), mob.getZ(), 0.0);
       mob.setSpeed(0.0F);
    }

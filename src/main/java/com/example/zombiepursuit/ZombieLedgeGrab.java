@@ -278,7 +278,8 @@ public final class ZombieLedgeGrab {
       int cx = data.getInt("zombie_pursuit.lg_dir_x");
       int cz = data.getInt("zombie_pursuit.lg_dir_z");
       if (!mob.isOnFire() && !mob.isInWaterOrBubble() && !mob.isPassenger() && isLedgeStillValid(mob, BlockPos.of(data.getLong("zombie_pursuit.lg_ledge_pos")))) {
-         ClimbShared.freeze(mob);
+         ZombieActionLock.lock(mob, 4);
+         ClimbShared.hold(mob);
          EnhancedAiCompat.stopBlockBreaking(mob);
          mob.swinging = false;
          mob.swingTime = 0;

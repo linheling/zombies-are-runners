@@ -10,11 +10,16 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
@@ -60,6 +65,40 @@ public final class ZombieHearing {
     }
 
     private ZombieHearing() {
+    }
+
+    // ------------------------------------------------------------------ cache lifetime
+
+    /**
+     * Both caches are keyed by UUID and only consulted from the zombie side, so without an owner-side hook a zombie
+     * that dies, unloads or simply keeps a target forever leaves its entry — and the {@link Heard} record pins the
+     * {@link Player} object with it. {@code LAST_NOISE} additionally holds a world game time, which is meaningless
+     * after a reload into a different save in the same JVM.
+     */
+    @SubscribeEvent
+    public static void onEntityLeaveLevel(EntityLeaveLevelEvent event) {
+        if (event.getEntity() instanceof Zombie zombie) {
+            HEARD.remove(zombie.getUUID());
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        UUID playerId = event.getEntity().getUUID();
+        LAST_NOISE.remove(playerId);
+        HEARD.entrySet().removeIf(entry -> entry.getValue().player().getUUID().equals(playerId));
+    }
+
+    @SubscribeEvent
+    public static void onServerStarted(ServerStartedEvent event) {
+        LAST_NOISE.clear();
+        HEARD.clear();
+    }
+
+    @SubscribeEvent
+    public static void onServerStopping(ServerStoppingEvent event) {
+        LAST_NOISE.clear();
+        HEARD.clear();
     }
 
     // ------------------------------------------------------------------ noise sources
@@ -172,7 +211,7 @@ public final class ZombieHearing {
         // 1) A player was close enough to lock on. Vanilla drops invisible targets within a tick, so re-assert.
         Heard heard = HEARD.get(zombie.getUUID());
         if (heard != null) {
-            if (now > heard.until() || !stillHearable(zombie, heard.player())) {
+            if (now > heard.until() || heard.player().isRemoved() || !stillHearable(zombie, heard.player())) {
                 HEARD.remove(zombie.getUUID());
             } else {
                 zombie.setTarget(heard.player());
@@ -202,10 +241,16 @@ public final class ZombieHearing {
         }
 
         ZombiePursuitEvents.setMovementSpeedPublic(zombie, (Double) ZombiePursuitConfig.CALM_SPEED.get());
-        if (zombie.tickCount % 10 == 0 || zombie.getNavigation().isDone()) {
+        // Same split as the disc horde: wants-a-path is not may-search-now, and the noise position never moves, so
+        // re-asking on a modulo is pure waste.
+        if (zombie.getNavigation().isDone() && ZombiePathfinding.claimAttempt(zombie, 10)) {
             // Target the noise horizontally at the zombie's own height: pathing to the exact Y of a player
             // standing on a block (or one block above the floor) frequently finds no path at all.
-            zombie.getNavigation().moveTo(x, zombie.getY(), z, 1.0);
+            Path path = zombie.getNavigation().createPath(x, zombie.getY(), z, 1);
+            ZombiePathfinding.noteResult(zombie, path, 40);
+            if (path != null) {
+                zombie.getNavigation().moveTo(path, 1.0);
+            }
         }
 
         float yaw = (float) (Math.atan2(-(x - zombie.getX()), z - zombie.getZ()) * 180.0 / Math.PI);

@@ -1,5 +1,6 @@
 package com.example.zombiepursuit.mixin;
 
+import com.example.zombiepursuit.StructureProbe;
 import com.example.zombiepursuit.ZombiePursuitTags;
 import com.example.zombiepursuit.ZombiePursuitEvents;
 import net.minecraft.core.BlockPos;
@@ -52,11 +53,24 @@ public abstract class LivingEntityMixin {
          Vec3 direction = difference.normalize();
          double step = 0.05;
          int steps = (int)Math.ceil(distance / step);
+         BlockPos last = null;
 
          for (int i = 0; i <= steps; i++) {
             double travelled = Math.min((double)i * step, distance);
             Vec3 position = start.add(direction.scale(travelled));
-            BlockState state = observer.level().getBlockState(BlockPos.containing(position));
+            BlockPos pos = BlockPos.containing(position);
+            // 0.05 sampling means twenty samples per block cell; without this the ray read the same block twenty
+            // times, and every chasing zombie ran the ray again on its own next sight check.
+            if (pos.equals(last)) {
+               continue;
+            }
+
+            last = pos;
+            // StructureProbe rather than level.getBlockState: the point of this whole override is to see through
+            // glass and railings, and on a Sable ship the "opaque" side is a sub-level block the vanilla read
+            // cannot see at all — so vanilla-only sampling concluded the opposite of what climbing and collision
+            // concluded about the same block.
+            BlockState state = StructureProbe.stateAt(observer.level(), pos);
             if (!state.isAir() && !isTransparentForMobVision(state)) {
                return false;
             }

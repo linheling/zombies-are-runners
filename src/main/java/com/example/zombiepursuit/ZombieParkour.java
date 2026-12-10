@@ -291,7 +291,7 @@ public final class ZombieParkour {
          data.putDouble("zombie_pursuit.parkour_target_z", landing.z);
          mob.swinging = false;
          mob.swingTime = 0;
-         mob.getNavigation().stop();
+         ClimbShared.freeze(mob);
          mob.setDeltaMovement(0.0, 0.0, 0.0);
       }
    }
@@ -312,7 +312,9 @@ public final class ZombieParkour {
          boolean downward = data.getBoolean("zombie_pursuit.parkour_downward_jump");
          mob.swinging = false;
          mob.swingTime = 0;
-         mob.getNavigation().stop();
+         // The jump drives the mob by hand, so keep the melee goal from requesting a path at all; the old per tick
+         // navigation stop only cleared the path after the goal had already searched for one.
+         ZombieActionLock.lock(mob, 4);
          EnhancedAiCompat.stopBlockBreaking(mob);
          double progress = Math.max(0.0, Math.min(1.0, (double)tick / (double)Math.max(1, duration)));
          double desiredX = startX + (targetX - startX) * progress;

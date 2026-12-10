@@ -1,9 +1,9 @@
 # 交接文档 — Zombies Are Runners（NeoForge 1.21.1）
 
-> 最后更新：2026-12-03 · 交接人：白鸟 织（Shiori Ori）
+> 最后更新：2026-12-10 · 交接人：白鸟 织（Shiori Ori）
 > 项目根：`D:\C\MC\mods\projects\zombies-are-runners`
-> 发布产物：`D:\C\MC\mods\dist\zombies_are_runners-1.7.0-neoforge-1.21.1.jar`
-> SHA-256：`8AB99A706B08066EA6792913AAA196EF22C3032A0B599A158C3A78523E2886BC`（27.0 MB）
+> 当前产物：`build\libs\zombies_are_runners-1.7.0.jar`（约 27.7 MB）。**jar 不是字节可复现的**——manifest 的 `Implementation-Timestamp` 是构建时刻，每次 `build` 哈希都会变，所以哈希只能标记"某一次构建"，不能当指纹（见 §8 第 16 条）。
+> 发布产物 `D:\C\MC\mods\dist\zombies_are_runners-1.7.0-neoforge-1.21.1.jar` **已落后**（2026-12-04 20:43），发版前必须从 `build\libs` 重出并核验版本号
 
 ---
 
@@ -21,7 +21,7 @@ mod 的核心玩法：僵尸会追人、会破门破玻璃、会爬栅栏翻墙�
 | Minecraft | 1.21.1（`minecraft_version_range=[1.21.1,1.21.2)`） |
 | NeoForge | 21.1.249 |
 | 构建 | moddev 2.0.144 · Gradle 9.2.1 · JDK 21（Microsoft OpenJDK 21.0.9） |
-| 规模 | 77 个 java 文件 / 11,137 行 / 9 个 mixin |
+| 规模 | 80 个 java 文件 / 12,767 行 / **10 个 mixin**（清单见 `zombies_are_runners.mixins.json`） |
 
 **构建靠离线缓存**：`maven.neoforged.net` 在本机被 DNS 污染（解析到 Twitter/Facebook 网段，TCP443 超时），但 NeoForm 构件已在全局 Gradle 缓存里，所以：
 
@@ -291,7 +291,7 @@ chunk section。所以只统计 `Level` 会漏掉 A\* 的全部开销。做法�
 3. `stateAt` 每只 265 次/tick **高于**读代码能对上的量（`ZombieAggressivePathfinding.findObstacle` 约 24 次），
    而 `solidAt` 只有 6.5 次 → 说明还有一处循环在只调 `stateAt`，尚未定位。想再降 mod 自身开销，这是第一个要查的点。
 4. 所以：**优化我们自己的方块探测最多省 5%**；要动那 90% 得走 Lithium 的 `BlockState→PathType` 记忆化
-   （证据见 `reports/zombie-ai-opt/` 三份调研）。
+   （原文档引用的 `reports/zombie-ai-opt/` 三份调研**已丢失**——2026-12-10 接手时该目录不存在，只剩本节结论）。
 
 **测量口径的坑**：相位 C（NoAI）仍统计到 4.4 万寻路量，因为复用世界时只 `discard` 了僵尸，残留的骷髅/蜘蛛
 还在寻路——绝对基线偏大，只有"追击增量"（A − B）是干净的。
@@ -348,6 +348,42 @@ chunk section。所以只统计 `Level` 会漏掉 A\* 的全部开销。做法�
    （会把僵尸的索敌距离从 35 降到 24，和 `memoryDistance=64` 的长记忆设计冲突）划算得多。
 3. **风险**：预算 0.686 是在"目标不可达"场景下测的。地形复杂、路径很长时，预算不足会让本来能找到的路变成
    截断路径——上线前必须在迷宫/多层地形上单独验一轮。
+
+### 4.13 寻路收敛 + 脚本动作锁（2026-12-06，本轮改动）
+
+**动机**：§4.8 压过一轮，但 mspt 仍有尖峰。读代码后发现：最大的 A\* 来源不是 `MeleeAttackGoal`，而是**我们自己**那些 `moveTo` 调用。
+
+**三个根因**
+
+1. **`isDone()` 的语义被误用**。`PathNavigation.isDone()` 只回答"我想不想要路径"，不回答"我现在能不能搜"——它在两种情况下都为 true：没有路径、以及刚走完最后一个节点。再加上很多地方先 `navigation.stop()`，于是 `if (isDone()) moveTo(...)` 等于**每 tick 一次全量 A\***。
+2. **失败的搜索不返回 null**。`PathFinder` 给回的是 `canReach() == false` 的**部分路径**，走几步就走空 → 又触发一次搜索。目标在墙后/柱子顶时这是一条永久 A\* 流。
+3. **`stop()` 拦不住别人搜**。`stop()` 只是清空 path → `MeleeAttackGoal.canContinueToUse()` 变 false、目标结束 → 它的 `canUse` 下一轮自己再搜一遍。所以"每 tick stop 一次"既付了搜索钱又没达到目的。
+
+**改动**
+
+| 文件 | 改动 |
+|---|---|
+| `ZombiePathfinding`（**新**） | 统一闸门。`claimAttempt(mob, intervalTicks)` 预约一次搜索（并写入下次允许时间，抖动取 `getId()*31 + tickCount/20`，把同 tick 生成的一伙僵尸拆开）；`noteResult` / `noteFailure` 对空路径与不可达路径做退避（调用点给 40 / 30 tick）；`clear()` 在拿到真路径后清账 |
+| `DiscHorde` / `ZombieHearing` / `FallenSurvivorZombie` | 三处热点改成 `isDone() && claimAttempt(...)` → `createPath` → `noteResult` → `moveTo(path)`。唱片尸潮原本 `isDone() \|\| tickCount % 10 == 0` 就重搜，且一伙尸潮同 tick 生成 → 整齐的方波；逃生幸存者一轮最多 5 次搜索（4 个随机候选 + 兜底），现在整轮也过闸门，找不到还额外退避 |
+| `ZombieActionLock`（**新**）+ `MeleeAttackGoalLockMixin`（**新**，第 10 个 mixin） | 脚本驱动阶段（攀爬 / 扒边 / 跑酷 / 告警停顿）改为在 `MeleeAttackGoal.canUse` 的 HEAD 直接 cancel，**拦在搜索之前**；`ClimbShared.hold()` 只阻尼移动、不碰导航。旧写法在 `ZombieClimbing` / `ZombieLedgeGrab` / `ZombieParkour` / `tickDetectionPause` 里每 tick 调 `stop()` |
+| `ZombieStepUp` | `setBaseValue` → **可移除的 `AttributeModifier`**（`zombies_are_runners:easy_step_up`，`ADD_VALUE`，增量按当前 base 算）。原来直接改 base 会覆盖数据包/其他 mod 的设置，且开关关掉也不还原——"关掉 mod ≠ 原版僵尸"，性能对照的前提被破坏 |
+| `ClownZombie` / `ClownMusicClient` | 小丑音乐从"只在状态切换时发包"改成**心跳租约**：服务端每次聚集扫描重发 playing，客户端 `HOLD_TICKS = 40` / `RELEASE_TICKS = 6`。修掉两个 bug：玩家在音乐开始后才走进范围收不到（主题永不播放）、两个小丑重叠时先停的那个把还在播的掐掉 |
+| `ClownZombie` / `DiscHorde` / `JukeboxDiscs` / `ZombieStepUp` | 全部挂 `ENABLE_MOD` 门控，且带**自愈**：开关关掉后已在进行中的唱片尸潮自己 `unlure()`、音乐自己释放、`JukeboxDiscs` 的 session map 清空。否则"mod 关"这一相位测到的不是原版 |
+| `ZombieHearing` | `HEARD` / `LAST_NOISE` 两个 UUID 缓存补生命周期：`EntityLeaveLevelEvent`、`PlayerLoggedOutEvent`、`ServerStarted` / `ServerStopping` 全部释放。否则僵尸死了/卸载了，`Heard` 记录会把 `Player` 对象一直钉住；`LAST_NOISE` 里的世界时间跨存档无意义 |
+| `TargetGoalMemoryMixin` | 目标没变时不再重复 `setTarget`。NeoForge 的 `Mob#setTarget` 每次都会发 `LivingChangeTargetEvent`，而这里在每次 `canContinueToUse` 里都调一次 |
+| `LivingEntityMixin` | 视线射线（0.05 步长）对同一个方块格去重（原来每格读 20 次），并改走 `StructureProbe.stateAt`——否则"能不能看穿"用世界读、攀爬/碰撞用子级读，同一块方块会得出相反结论 |
+
+**验证状态**：只有 `build --offline` + `runServer` 到 `Done`（0 ERROR / 0 mixin 失败）。**手感没有实机验证**——尤其 `ZombieAggressivePathfinding` 新增的 `hasLivePath`（`ADVANCE_SAMPLE_TICKS = 10` / `ADVANCE_SQR = 0.09` 行进采样）：贴玻璃墙/栏杆绕路的僵尸以前每 `STOP_INTERVAL` 就被打断并强行转向障碍物，现在只要还在沿路径推进就交给原版。进游戏第一件事就是看这条。
+
+**两个可复用的事实（2026-12-10 用 `javap` + NeoForm 源码核实，别再凭记忆推）**
+
+- `MeleeAttackGoal.canUse()` 里 `createPath` 之前有 `lastCanUseCheck` 的 **20 tick 冷却**。所以来自这个 goal 的搜索上限是**每只每 20 tick 一次**——"每 tick 一次 A\*"只能来自别处，也就是我们自己的 `moveTo`。
+- `net.minecraft.world.entity.ai.goal.ZombieAttackGoal` 只覆盖 `start/stop/tick`，**不覆盖 `canUse`** → 注入 `MeleeAttackGoal#canUse` 对所有僵尸（含尸壳、溺尸）都生效。
+
+**残留（下次可以顺手做）**
+
+- `ClownZombie` 的聚集扫描里那个 `moveTo` 还没过 `ZombiePathfinding` 闸门（已有 8 tick 节流 + `isDone()` 门控，风险低）。
+- `ZombieSickness.tickDown` 仍每 tick 调 `ClimbShared.freeze()`（内含 `navigation.stop()`）。病躺时没有 target 所以不会真引发 A\*，只是无谓调用，可改 `hold()`。
 
 ---
 
@@ -427,7 +463,8 @@ Get-NetTCPConnection -LocalPort 25565 -State Listen   # 找到 OwningProcess
 - **MSPT（2026-12-03）**：60 只僵尸锁柱子顶假玩家，mean 9.34 → **6.24 ms**，p95 14.93 → **8.41**，max 23.66 → **13.73**，见 §4.8。第二轮见 §4.9：小丑扫描 ABBA 差值 +0.78 → **+0.06 ms**；mod 真实占比用同轮 `P`(开) vs `M`(关) 量，参考值 14.04 vs 9.20 ms。
 - 无 Sable 时方块探测与 vanilla 等价（9 项探针 0 差异，历史记录在 PORTING.md §10）。
 - 有 Sable 2.0.6 时走完整路径无 `NoClassDefFoundError`。
-- 产物干净：jar 内 0 个 `dev/ryanhcode/*`、0 个探针类。
+- 产物干净：jar 内 0 个 `dev/ryanhcode/*`、0 个探针类（只有 `StructureProbe` 与 `StructureProbe$Cache`——那是正经的方块探测层，不是临时探针）。
+- **接手复验（2026-12-10）**：`mc_gradle build --offline -q` 通过（68 条 `EventBusSubscriber.bus()` removal 警告，无害）；`runServer` → `Done (4.923s)`，0 ERROR / 0 异常，10 个 mixin 全部应用（`Compatibility level JAVA_21`、MixinExtras 0.5.3）。**§4.13 那轮改动只做了构建 + 装载验证，手感完全没验**。
 
 ### 未验证 / 已知限制（重要）
 
@@ -461,6 +498,7 @@ Get-NetTCPConnection -LocalPort 25565 -State Listen   # 找到 OwningProcess
 13. **不要在每 tick 的代码里调 `PathNavigation.stop()`**：`stop()` 清空 path → `MeleeAttackGoal` 结束 → 下一 tick 重新 `moveTo()` → **整条 A\***。目标不可达时这条 A\* 会跑满节点预算还失败，"每 tick 一次全量寻路 × 几十只僵尸"就是 MSPT 尖峰的来源（§4.8）。要打断寻路就按 tick 节流。
 14. **`(tickCount & 1) == 0` 这类节流在大群里等于同步突发**：同 tick 生成的一伙僵尸 tickCount 相同，全部落在同一批 tick 上扫描。用 `(tickCount + entity.getId())` 把相位打散，峰值立刻摊开。
 15. **测 MSPT 的正确姿势**：临时探针 + `FakePlayer` + 在**运行期**用 `ModConfigSpec.BooleanValue#set` 逐项关模块，`ServerTickEvent.Pre→Post` 量墙钟。比 JFR 快得多——JFR 会被 `setBlockAndUpdate` 搭场地时的区块生成噪声淹没（实测 worldgen 占 13% 采样），还得按时间戳切窗口。
+16. **别把 jar 的 sha256 当指纹记进文档**：本工程 `build.gradle` 的 `jar { manifest { ... "Implementation-Timestamp": new Date() ... } }` 让每次构建的 jar 都不相同（哈希变、体积甚至会差 1 字节）。同一个源码树连 build 两次就是两个哈希——所以文档里只能写"哪一次构建的哈希"，验产物请核 **内容**（`entries` 数、mixin 清单、`META-INF/neoforge.mods.toml` 里的 `version`）而不是整包哈希。
 
 更多历史细节见 `PORTING.md`（§1–§13，含 Sable 子级方块的坐标系、爬行 mixin、循声、转圈，以及每条的验证输出）。
 

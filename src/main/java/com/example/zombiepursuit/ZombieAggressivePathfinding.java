@@ -3,6 +3,7 @@ package com.example.zombiepursuit;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -22,6 +23,13 @@ public final class ZombieAggressivePathfinding {
    /** Ticks between two forced navigation stops for one zombie. */
    private static final int STOP_INTERVAL = 10;
    private static final String STOP_UNTIL_KEY = "zombie_pursuit.aggressive_stop_until";
+   /** Progress sampling for {@link #hasLivePath}: 0.3 blocks of horizontal travel per 10 ticks keeps vanilla in charge. */
+   private static final int ADVANCE_SAMPLE_TICKS = 10;
+   private static final double ADVANCE_SQR = 0.09;
+   private static final String ADV_CHECK_KEY = "zombie_pursuit.push_adv_check";
+   private static final String ADV_UNTIL_KEY = "zombie_pursuit.push_adv_until";
+   private static final String ADV_X_KEY = "zombie_pursuit.push_adv_x";
+   private static final String ADV_Z_KEY = "zombie_pursuit.push_adv_z";
 
    private ZombieAggressivePathfinding() {
    }
@@ -33,7 +41,7 @@ public final class ZombieAggressivePathfinding {
             if ((Boolean)ZombiePursuitConfig.ENABLE_AGGRESSIVE_PATHFINDING.get()) {
                if (!ZombieLedgeGrab.isBusy(zombie) && !ZombieSickness.isFrozen(zombie)) {
                   if (!ZombieClimbing.isClimbing(zombie)) {
-                     if (!ZombieSwim.shouldHumanSwim(zombie)) {
+                     if (!ZombieSwim.shouldHumanSwim(zombie) && !ZombieParkour.isJumping(zombie) && !hasLivePath(zombie)) {
                         LivingEntity target = zombie.getTarget();
                         if (target != null && target.isAlive()) {
                            Vec3 direction = getTargetDirection(zombie, target);
@@ -92,6 +100,45 @@ public final class ZombieAggressivePathfinding {
       double z = target.getZ() - zombie.getZ();
       double length = Math.sqrt(x * x + z * z);
       return length < 0.001 ? null : new Vec3(x / length, 0.0, z / length);
+   }
+
+   /**
+    * True while the navigator holds a path that is still taking the zombie somewhere.
+    *
+    * <p>The obstacle probe only looks 1.5 blocks ahead in the straight target direction, so a zombie walking a
+    * perfectly good detour alongside a glass wall or a fence line used to have that route cleared (and its facing
+    * overwritten towards the wall) every {@link #STOP_INTERVAL} ticks — the route only counted if it happened to
+    * lead away from the obstacle. Vanilla is left alone as long as it is actually delivering movement; the push
+    * takes over when there is no path at all, when the pathfinder reports it stuck, or when the zombie stopped
+    * advancing along a live path (a partial path ends at the wall it cannot pass, and the shortest possible
+    * "not moving" window is what makes the climb / glass code start on time).</p>
+    */
+   private static boolean hasLivePath(Zombie zombie) {
+      PathNavigation navigation = zombie.getNavigation();
+      if (navigation.isDone() || navigation.isStuck()) {
+         return false;
+      }
+
+      return isAdvancing(zombie);
+   }
+
+   private static boolean isAdvancing(Zombie zombie) {
+      CompoundTag data = ZombiePursuitData.of(zombie);
+      long now = zombie.level().getGameTime();
+      if (now < data.getLong(ADV_CHECK_KEY)) {
+         return now < data.getLong(ADV_UNTIL_KEY);
+      }
+
+      // First sample has no reference point yet, so "moved" is unknowable and counts as not advancing.
+      boolean sampled = data.getLong(ADV_CHECK_KEY) != 0L;
+      double dx = zombie.getX() - data.getDouble(ADV_X_KEY);
+      double dz = zombie.getZ() - data.getDouble(ADV_Z_KEY);
+      boolean advancing = sampled && dx * dx + dz * dz > ADVANCE_SQR;
+      data.putLong(ADV_CHECK_KEY, now + ADVANCE_SAMPLE_TICKS);
+      data.putDouble(ADV_X_KEY, zombie.getX());
+      data.putDouble(ADV_Z_KEY, zombie.getZ());
+      data.putLong(ADV_UNTIL_KEY, advancing ? now + ADVANCE_SAMPLE_TICKS : 0L);
+      return advancing;
    }
 
    private static void push(Zombie zombie, Vec3 direction) {

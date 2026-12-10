@@ -257,7 +257,6 @@ public final class ZombiePursuitEvents {
    }
 
    private static void tickDetectionPause(Zombie zombie, CompoundTag state) {
-      stopHorizontalMovement(zombie);
       setMovementSpeed(zombie, (Double)ZombiePursuitConfig.CALM_SPEED.get());
       int left = state.getInt("zombie_pursuit.pause_ticks") - 1;
       if (left <= 0) {
@@ -267,6 +266,12 @@ public final class ZombiePursuitEvents {
          setMovementSpeed(zombie, (Double)ZombiePursuitConfig.CHASE_SPEED.get());
          SoundController.chase(zombie);
       } else {
+         // The spotted-you pause is scripted movement, so keep the melee goal from searching at all during it and
+         // dampen the motion. Clearing the navigation every tick could not prevent the search: the empty
+         // navigator ended the goal and its next canUse ran a full A* anyway.
+         ZombieActionLock.lock(zombie, 2);
+         ClimbShared.hold(zombie);
+         zombie.setDeltaMovement(0.0, zombie.getDeltaMovement().y, 0.0);
          state.putInt("zombie_pursuit.pause_ticks", left);
       }
    }
